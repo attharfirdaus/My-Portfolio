@@ -1,0 +1,737 @@
+@import "tailwindcss";
+
+/* On paper and without JavaScript nothing can be picked, so everything shows. */
+@custom-variant still {
+  @media print {
+    @slot;
+  }
+  html:not(.js) & {
+    @slot;
+  }
+}
+
+/* Tokens from DESIGN.md. The 3D scene reads the same ones. */
+@theme {
+  --color-mist: #d3dbd5;
+  --color-paper: #f1f4f0;
+  --color-ink: #14201b;
+  --color-muted: #46554d;
+  --color-line: #68766e;
+  --color-thread: #c9241a;
+  --color-on-thread: #ffffff;
+
+  --text-18: 1.125rem;
+  --text-18--line-height: 1.5;
+  --text-20: 1.25rem;
+  --text-20--line-height: 1.5;
+  --text-24: 1.5rem;
+  --text-24--line-height: 1.1667;
+  --text-28: 1.75rem;
+  --text-28--line-height: 1.15;
+  --text-32: 2rem;
+  --text-32--line-height: 1.125;
+  --text-40: 2.5rem;
+  --text-40--line-height: 1.05;
+  --text-56: 3.5rem;
+  --text-56--line-height: 0.97;
+  --text-72: 4.5rem;
+  --text-72--line-height: 1;
+}
+
+@theme inline {
+  --font-sans: var(--pt-sans), sans-serif;
+  --font-narrow: var(--pt-sans-narrow), sans-serif;
+}
+
+/* Colours of the drawing only. Never for text or controls. */
+:root {
+  --stage: max(100svh, 45rem);
+  /* Every small movement leaves quickly and settles slowly. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Full size at 1440 x 900, smaller when the window is, so it never meets the drawing. */
+  --name: clamp(3.5rem, min(7.2vw, 11.5vh), 6.5rem);
+  --shell-top: #fbfcfa;
+  --shell: #e4eae5;
+  --shell-side: #b9c5bd;
+  --case-top: #54665d;
+  --case: #2e3d36;
+  --case-side: #1d2923;
+  --lever-top: #54665d;
+  --lever: #2e3d36;
+  --lever-side: #1d2923;
+  --key: #c3cdc6;
+  --screen: #f1f4f0;
+  --off: #25332c;
+  --mid: #68766e;
+  --soft: #c3cdc6;
+  --metal: #aebab3;
+  --metal-edge: #5e6c64;
+  --hole: #0b120f;
+  --cloth: #f1f4f0;
+  --cloth-ink: #14201b;
+  --tag: #14201b;
+  --tag-ink: #f1f4f0;
+  --shadow: #14201b;
+  --shadow-opacity: 0.17;
+  --thread-edge: #8c150e;
+  --thread-light: #e4574c;
+  --undyed: #7c8a82;
+  --undyed-edge: #526058;
+  --undyed-light: #b4c0b8;
+  color-scheme: light;
+}
+
+/* On <html> for the whole site, or on a section that is always dark. */
+[data-theme="dark"] {
+  --color-mist: #101815;
+  --color-paper: #1b2621;
+  --color-ink: #e6ece7;
+  --color-muted: #a2b0a8;
+  --color-line: #6b7a72;
+  --color-thread: #f0473a;
+  --color-on-thread: #101815;
+  --shell-top: #8c9a92;
+  --shell: #66746c;
+  --shell-side: #3f4c45;
+  --case-top: #50625a;
+  --case: #33423b;
+  --case-side: #212d27;
+  --lever-top: #8c9a92;
+  --lever: #66746c;
+  --lever-side: #3f4c45;
+  --key: #212d27;
+  --screen: #1b2621;
+  --off: #0b120f;
+  --mid: #a2b0a8;
+  --soft: #46554d;
+  --metal: #b7c3bc;
+  --metal-edge: #6b7a72;
+  --hole: #050807;
+  --cloth: #e6ece7;
+  --cloth-ink: #14201b;
+  --tag: #101815;
+  --tag-ink: #e6ece7;
+  --shadow: #000000;
+  --shadow-opacity: 0.45;
+  --thread-edge: #9c2017;
+  --thread-light: #ff8074;
+  --undyed: #7c8a82;
+  --undyed-edge: #a2b0a8;
+  --undyed-light: #46554d;
+  color-scheme: dark;
+}
+
+@layer base {
+  body,
+  [data-theme] {
+    background-color: var(--color-mist);
+    color: var(--color-ink);
+  }
+  body {
+    font-family: var(--pt-sans), sans-serif;
+    line-height: 1.4;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  a[href],
+  button {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Hover, press and choice fade over. An underline is always there, see-through until it is needed. */
+  .button,
+  .pick,
+  .dotted,
+  .part .number,
+  .fade {
+    transition: 250ms var(--ease);
+    transition-property:
+      color, background-color, border-color, text-decoration-color, text-decoration-thickness, translate, opacity,
+      visibility;
+  }
+  .button,
+  .pick,
+  .part .name {
+    text-decoration: underline dotted 2px transparent;
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 clamp(16px, 5vw, 24px);
+    border: 2px solid transparent;
+    border-radius: 6px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-underline-offset: 5px;
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+    &:active {
+      text-decoration: underline 2px;
+      translate: 0 2px;
+    }
+    &:disabled {
+      background: none;
+      border: 2px dashed var(--color-line);
+      color: var(--color-muted);
+      text-decoration: none;
+      translate: none;
+    }
+  }
+  .solid {
+    background: var(--color-ink);
+    color: var(--color-mist);
+  }
+  .outline-line {
+    border-color: var(--color-line);
+  }
+  .red {
+    background: var(--color-thread);
+    color: var(--color-on-thread);
+  }
+
+  /* A link or a choice made of text. Dotted like a stitch when it can be picked, solid when it is. */
+  .pick {
+    text-underline-offset: 6px;
+    &:hover,
+    .group:hover & {
+      text-decoration-color: currentcolor;
+    }
+    &:active,
+    &[aria-current],
+    &[aria-pressed="true"],
+    .group[aria-pressed="true"] &,
+    [open] > .group & {
+      text-decoration: underline 3px;
+    }
+  }
+  .dotted {
+    text-decoration: underline dotted 2px;
+    text-underline-offset: 6px;
+    &:hover {
+      text-decoration-thickness: 4px;
+    }
+    &:active {
+      text-decoration-style: solid;
+    }
+  }
+
+  /* Theme switch. The filled side is the theme you are in. */
+  .switch {
+    padding: 4px 0;
+    & svg {
+      overflow: visible; /* the thicker line on hover grows past the drawing */
+    }
+    &:focus-visible {
+      outline: none;
+    }
+    &:focus-visible svg {
+      outline: 3px solid var(--color-ink);
+      outline-offset: 3px;
+      border-radius: 18px;
+    }
+    & .track {
+      fill: var(--color-paper);
+      stroke: var(--color-ink);
+      stroke-width: 2px;
+      transition: stroke-width 250ms var(--ease);
+    }
+    &:hover .track {
+      stroke-width: 4px;
+    }
+    & .thumb {
+      fill: var(--color-ink);
+      transition: translate 300ms var(--ease);
+    }
+    & .sun,
+    & .moon {
+      fill: var(--color-ink);
+      stroke: var(--color-ink);
+      stroke-width: 0;
+      transition:
+        fill 300ms var(--ease),
+        stroke 300ms var(--ease);
+    }
+    & .sun path {
+      stroke-width: 2px;
+      stroke-linecap: round;
+    }
+  }
+  html:not([data-theme="dark"]) .switch .sun,
+  html[data-theme="dark"] .switch .moon {
+    fill: var(--color-mist);
+    stroke: var(--color-mist);
+  }
+  html[data-theme="dark"] .switch .thumb {
+    translate: 36px 0;
+  }
+
+  /* A system part. Its number is the order the request travels in. */
+  .part {
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    gap: 14px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 0;
+    text-align: left;
+    line-height: 1.375;
+  }
+  .part .number {
+    display: grid;
+    place-items: center;
+    height: 26px;
+    border: 2px solid var(--color-line);
+    border-radius: 50%;
+    font-weight: 700;
+  }
+  .part .name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 250ms var(--ease);
+  }
+  .part:hover .name {
+    text-decoration-color: currentcolor;
+  }
+  .part[aria-pressed="true"] .number {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .part[aria-pressed="true"] .name {
+    text-decoration: underline 2px;
+  }
+
+  .stitched,
+  .stitched-below {
+    background: repeating-linear-gradient(90deg, var(--color-line) 0 9px, transparent 9px 15px) top / 100% 2px no-repeat;
+  }
+  .stitched-below {
+    background-position: bottom;
+    background-color: var(--color-mist);
+    transition: background-size 250ms var(--ease);
+  }
+
+  /* List items marked with a short stitch. */
+  .points {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+  }
+  .points > li {
+    text-wrap: pretty;
+    padding-left: 24px;
+    background: linear-gradient(var(--color-ink), var(--color-ink)) 0 0.72em / 10px 3px no-repeat;
+  }
+
+  /* Flat thread. --rope is its width in pixels. */
+  .rope {
+    --rope: 7.5px;
+    --rope-body: var(--color-thread);
+    --rope-edge: var(--thread-edge);
+    --rope-light: var(--thread-light);
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    @media (min-width: 1024px) {
+      --rope: 12px;
+    }
+  }
+  .rope.undyed,
+  .rope .undyed,
+  .knot.undyed,
+  .rope[data-undyed],
+  .knot[data-undyed],
+  li[data-undyed] :is(.rope, .knot) {
+    --rope-body: var(--undyed);
+    --rope-edge: var(--undyed-edge);
+    --rope-light: var(--undyed-light);
+  }
+  .rope path {
+    vector-effect: non-scaling-stroke;
+    transition:
+      stroke 300ms var(--ease),
+      stroke-width 300ms var(--ease);
+  }
+  .rope .edge {
+    stroke: var(--rope-edge);
+    stroke-width: calc(var(--rope) + 1.6px);
+  }
+  .rope .body {
+    stroke: var(--rope-body);
+    stroke-width: var(--rope);
+  }
+  .rope .twist {
+    stroke: var(--rope-edge);
+    stroke-width: max(1px, calc(var(--rope) * 0.13));
+  }
+  .rope .light {
+    stroke: var(--rope-light);
+    stroke-width: max(0.8px, calc(var(--rope) * 0.12));
+    opacity: 0.8;
+  }
+  .rope path.route {
+    stroke: #fff;
+    stroke-width: calc(var(--rope) * 2.4); /* wide enough for stitches that rise and fall around it */
+    stroke-dasharray: 1 2;
+    transition: none; /* it follows the scroll position frame by frame */
+  }
+  /* A piece drawn over the end of the one before it. */
+  .rope.flat :is(.edge, .body) {
+    stroke-linecap: butt;
+  }
+
+  .knot {
+    --rope-body: var(--color-thread);
+    --rope-edge: var(--thread-edge);
+    position: absolute;
+    border: 2px solid var(--rope-edge);
+    border-radius: 50%;
+    background: linear-gradient(135deg, transparent 46%, var(--rope-edge) 46% 54%, transparent 54%) var(--rope-body);
+    transition: 300ms var(--ease);
+    transition-property: background-color, border-color, width, height;
+  }
+
+  /* A photo on paper. In a pile, the ones behind stick out a little. */
+  .print {
+    padding: 10px;
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+    transition:
+      rotate 450ms var(--ease),
+      opacity 450ms var(--ease);
+    &[data-depth="1"] {
+      rotate: 2.2deg;
+    }
+    &[data-depth="2"] {
+      rotate: -1.8deg;
+    }
+    &[data-depth="3"] {
+      opacity: 0;
+    }
+    &.tuck {
+      animation: tuck 450ms var(--ease);
+    }
+    &.draw {
+      animation: draw 450ms var(--ease);
+    }
+    &.single {
+      rotate: -1.5deg;
+      &:hover,
+      &:focus-visible {
+        rotate: 0deg;
+      }
+    }
+  }
+
+  .eyelet {
+    display: block;
+    border-radius: 50%;
+    background: radial-gradient(var(--hole) 0 52%, var(--metal) 53% 88%, var(--metal-edge) 89%);
+  }
+
+  /* Woven label: cut straight and stitched at both ends, so it does not look like a button. */
+  .woven {
+    position: relative;
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      top: 12%;
+      bottom: 12%;
+      width: 2px;
+      background: repeating-linear-gradient(currentColor 0 5px, transparent 5px 9px);
+      opacity: 0.75;
+    }
+    &::before {
+      left: 8px;
+    }
+    &::after {
+      right: 8px;
+    }
+  }
+}
+
+/* One-page view. Its desktop drawing is 1440 wide; --u is one pixel of it. On narrow screens the
+   thread hangs at --tx and the text starts at --cx. */
+.sheet {
+  container-type: inline-size;
+  position: relative;
+  max-width: 1440px;
+  margin-inline: auto;
+}
+.sheet > * {
+  --u: calc(100cqw / 1440);
+  --tx: 6.2cqw;
+  --cx: calc(6.2cqw + 32px);
+}
+/* What changes in place, and a page that the thread does not pull in, fades in. */
+.appear,
+[data-moved="fade"] main {
+  animation: appear 300ms var(--ease);
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+/* The top print goes out to the left and comes back behind the pile. */
+@keyframes tuck {
+  0% {
+    z-index: 9;
+    rotate: 0deg;
+    opacity: 1;
+  }
+  50% {
+    z-index: 9;
+    translate: -20% 0;
+    rotate: -7deg;
+    opacity: 0;
+  }
+  50.1% {
+    z-index: 0;
+  }
+}
+/* The one before comes in from the left, on top of the pile. */
+@keyframes draw {
+  from {
+    translate: -20% 0;
+    rotate: -7deg;
+    opacity: 0;
+  }
+}
+.plugged,
+.unplugged {
+  transition: opacity 400ms var(--ease);
+}
+.unplugged {
+  opacity: 0;
+}
+.swing {
+  transition: rotate 500ms var(--ease);
+}
+dialog {
+  opacity: 0;
+  transition:
+    opacity 250ms var(--ease),
+    display 250ms allow-discrete,
+    overlay 250ms allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+}
+/* Theme and picked content: the old picture of the page fades into the new one. See smooth() in lib/site.ts. */
+::view-transition {
+  pointer-events: none; /* the next click still counts */
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease);
+}
+/* Another page: a thread crosses the window and pulls the new page in behind it. Neither page moves. Each one is seen
+   through a window that slides (the pair), while the picture inside slides back by as much. Only translate changes, so
+   it stays smooth while the new page starts up. See app/template.tsx, and Header for the direction. */
+header:not(:has(dialog[open])) {
+  view-transition-name: header;
+}
+::view-transition-group(header) {
+  z-index: 1;
+}
+:root {
+  --seam: 14px;
+  --pull-ease: cubic-bezier(0.6, 0, 0.2, 1);
+  --pull: calc(100vw + var(--seam));
+  &[data-moved="back"] {
+    --pull: calc(-100vw - var(--seam));
+  }
+}
+::view-transition-image-pair(.page-in),
+::view-transition-image-pair(.page-out) {
+  height: max(100%, 100vh);
+  overflow: clip;
+}
+::view-transition-image-pair(.page-in) {
+  /* The thread, once on each side: the page comes from the left when going back. */
+  --twist: repeating-linear-gradient(-32deg, transparent 0 4px, var(--thread-edge) 4px 5.5px);
+  --body: linear-gradient(
+    90deg,
+    var(--thread-edge) 0 1.5px,
+    var(--color-thread) 1.5px 4px,
+    var(--thread-light) 5px,
+    var(--color-thread) 7px 12.5px,
+    var(--thread-edge) 12.5px
+  );
+  inset: 0 calc(-1 * var(--seam));
+  border: solid transparent;
+  border-width: 0 var(--seam);
+  background:
+    var(--twist) 0 / var(--seam) 100%,
+    var(--body) 0 / var(--seam) 100%,
+    var(--twist) 100% / var(--seam) 100%,
+    var(--body) 100% / var(--seam) 100%;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  animation: in 650ms var(--pull-ease) both;
+}
+::view-transition-new(.page-in) {
+  animation: in-still 650ms var(--pull-ease) both;
+}
+::view-transition-image-pair(.page-out) {
+  animation: out 650ms var(--pull-ease) both;
+}
+::view-transition-old(.page-out) {
+  animation: out-still 650ms var(--pull-ease) both;
+}
+@keyframes in {
+  from {
+    translate: var(--pull);
+  }
+}
+@keyframes in-still {
+  from {
+    translate: calc(-1 * var(--pull));
+  }
+}
+@keyframes out {
+  to {
+    translate: calc(-1 * var(--pull));
+  }
+}
+@keyframes out-still {
+  to {
+    translate: var(--pull);
+  }
+}
+@media (hover: hover) and (min-width: 1024px) {
+  .swing:hover {
+    rotate: var(--swing);
+  }
+}
+
+/* One-page view: what is outside the part of the window people read in. Only when things may move, and never on
+   paper. components/overview/Motion.tsx writes data-scroll and data-undyed, going down and going up. */
+.rope .undyed {
+  display: none;
+}
+@media screen {
+  .motion {
+    & .rope .undyed {
+      display: inline;
+    }
+    & .route {
+      stroke-dashoffset: 1.1;
+    }
+    & [data-undyed] .plugged {
+      opacity: 0;
+    }
+    & [data-undyed] .unplugged {
+      opacity: 1;
+    }
+
+    & [data-scroll] {
+      transition:
+        opacity 500ms var(--ease) var(--delay, 0ms),
+        translate 700ms var(--ease) var(--delay, 0ms),
+        rotate 900ms var(--ease),
+        clip-path 900ms var(--ease);
+    }
+    /* What holds the keyboard focus always shows. */
+    & [data-scroll="below"]:not(:focus-within) {
+      opacity: 0;
+      translate: var(--from, 0 36px);
+    }
+    & [data-scroll="above"]:not(:focus-within) {
+      opacity: 0;
+      translate: var(--to, 0 -28px);
+    }
+    /* Labels sewn on the thread hang crooked until it pulls them straight. */
+    & .pull:not([data-scroll="in"], :focus-within) {
+      opacity: 1;
+      translate: 0 40px;
+      rotate: var(--tilt);
+    }
+    /* Labels and photos on a loop turn around it. */
+    & .swing:not([data-scroll="in"], [data-scroll=""], :focus-within) {
+      translate: none;
+      rotate: calc(var(--swing) * 4);
+    }
+    & .swing:has(.photo) {
+      opacity: 1;
+    }
+    & .hang {
+      transform-origin: calc(100% - 16px) 26px;
+      & ~ * {
+        transition: opacity 500ms var(--ease);
+      }
+      &:not([data-scroll="in"], [data-scroll=""], :focus-within) ~ * {
+        opacity: 0;
+      }
+    }
+    & .hang:not([data-scroll="in"], [data-scroll=""], :focus-within) {
+      translate: none;
+      rotate: -14deg;
+    }
+    /* Skill rows run out from the left like thread off a spool. A row under the pointer stays, so a press on it counts. */
+    & .unroll {
+      clip-path: inset(-16px -16px -16px -16px);
+    }
+    & .unroll:not([data-scroll="in"], [data-scroll=""]) {
+      opacity: 1;
+      translate: none;
+      &:not(:focus-within, :hover) {
+        clip-path: inset(-16px 100% -16px -16px);
+      }
+    }
+  }
+}
+html {
+  scroll-padding-top: 78px; /* the fixed header and the focus outline, so neither covers what a link or Tab goes to */
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The page is written once and shows the right words and pictures for the theme, even before React starts. */
+[data-theme="dark"] .in-light,
+html:not([data-theme="dark"]) .in-dark {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
