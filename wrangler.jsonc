@@ -1,0 +1,6 @@
+{
+  // Cloudflare Workers serves the static export in out/. The name must match the Worker's name in the dashboard.
+  "name": "portfolio",
+  "compatibility_date": "2026-12-25",
+  "assets": { "directory": "./out", "not_found_handling": "404-page" }
+}
