@@ -184,6 +184,26 @@ test("the phone home page steps through the projects", async ({ page }) => {
   await expect(page).toHaveURL(/dark-mode/);
 });
 
+for (const [width, height] of [[390, 844], [768, 1024], [1024, 1366]]) {
+  test(`only the strand being read is red at ${width}px, down the page and back`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/experience/");
+    const red = () => page.locator("article:has(.knot:not(.undyed))").evaluateAll((all) => all.map((a) => a.id).join());
+    const ids = await page.locator("article").evaluateAll((all) => all.map((a) => a.id));
+    await expect.poll(red).toBe("sayang");
+    const seen = new Set<string>();
+    const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    for (let y = 0; y < end + 60; y += 60) {
+      await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      seen.add(await red());
+    }
+    expect([...seen]).toEqual(ids);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(red).toBe("sayang");
+  });
+}
+
 test("picking on the timeline, the patch panel and an address that names a job", async ({ page }) => {
   await page.goto("/experience/#cakrawala");
   await expect(page.getByRole("heading", { name: "Cakrawala University" })).toBeVisible();

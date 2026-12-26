@@ -155,16 +155,35 @@ function Timeline() {
   );
 }
 
+const GROUPS = [
+  ["Work experience", work],
+  ["Education", education],
+  ["Organizations", organizations],
+] as const;
+
 function List() {
-  const groups = [
-    ["Work experience", work],
-    ["Education", education],
-    ["Organizations", organizations],
-  ] as const;
+  const [reading, read] = useState("sayang");
+  useEffect(() => {
+    const list = GROUPS.flatMap(([, entries]) => entries.map((e) => document.getElementById(e.id)!));
+    // The strand being read is the last one that starts above a line 40% down the screen.
+    // Near the end of the page the line sinks to the bottom, so the last strands get their turn on tall screens too.
+    const update = () => {
+      const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+      const line = Math.max(innerHeight * 0.4, innerHeight - left);
+      read((list.findLast((el) => el.getBoundingClientRect().top < line) ?? list[0]).id);
+    };
+    update();
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    return () => {
+      removeEventListener("scroll", update);
+      removeEventListener("resize", update);
+    };
+  }, []);
   const row = "stitched grid gap-x-8 gap-y-5 py-8 first:bg-none first:pt-4 md:grid-cols-[180px_1fr]";
   return (
     <div className="px-5 pb-10 sm:px-10 lg:px-14 xl:hidden">
-      {groups.map(([name, entries]) => (
+      {GROUPS.map(([name, entries]) => (
         <section key={name} className={row}>
           <h2 className="font-narrow text-32 font-bold">{name}</h2>
           <div className="grid max-w-160 gap-8">
@@ -172,11 +191,11 @@ function List() {
               <article key={e.id} id={e.id} className="relative scroll-mt-6 pl-11">
                 <div className="absolute inset-y-0 left-0 w-8">
                   <Rope
-                    className={`[--rope:11px] ${e.id === "sayang" ? "" : "undyed"}`}
+                    className={`[--rope:11px] ${e.id === reading ? "" : "undyed"}`}
                     frame={[32, 300]}
                     paths={[down(16, 12, 296, 8, 3)]}
                   />
-                  <span className={`knot top-0 left-1 size-6 ${e.id === "sayang" ? "" : "undyed"}`} />
+                  <span className={`knot top-0 left-1 size-6 ${e.id === reading ? "" : "undyed"}`} />
                 </div>
                 <p className="text-muted">
                   {e.dates}, {e.city}
